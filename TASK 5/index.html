@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Login Lockout Demo</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: system-ui, sans-serif;
+        background: #f2f5f9;
+        color: #172033;
+      }
+
+      body {
+        display: grid;
+        min-height: 100vh;
+        margin: 0;
+        padding: 24px 0;
+        box-sizing: border-box;
+        place-items: center;
+      }
+
+      main {
+        box-sizing: border-box;
+        width: min(100% - 32px, 480px);
+        padding: 32px;
+        border: 1px solid #dce3ed;
+        border-radius: 16px;
+        background: white;
+        box-shadow: 0 12px 36px #17203312;
+      }
+
+      h1 { margin-top: 0; }
+      p { color: #526078; line-height: 1.5; }
+      .demo-note { padding: 12px 16px; border-radius: 8px; background: #eef4ff; }
+      label { display: block; margin: 18px 0 8px; font-weight: 600; }
+      input, button {
+        box-sizing: border-box;
+        width: 100%;
+        min-height: 44px;
+        border-radius: 8px;
+        font: inherit;
+      }
+      input { padding: 8px 12px; border: 1px solid #aeb9ca; }
+      button {
+        margin-top: 18px;
+        border: 0;
+        background: #2459d3;
+        color: white;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button:disabled { opacity: 0.65; cursor: wait; }
+      .status { min-height: 1.5em; margin-bottom: 0; font-weight: 600; }
+      .status[data-state="success"] { color: #14733c; }
+      .status[data-state="error"] { color: #b42318; }
+      .hidden { display: none; }
+
+      @media (max-width: 480px) { main { padding: 22px; } }
+    </style>
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <h1>Login Lockout Demo</h1>
+      <p>Three incorrect sign-in attempts temporarily lock that username for 30 seconds. The limit is enforced by the server, not the browser.</p>
+      <p class="demo-note">Demo account: <strong>demo</strong> / <strong>demo-pass-123</strong></p>
+
+      <form id="login-form">
+        <label for="username">Username</label>
+        <input id="username" name="username" autocomplete="username" maxlength="64" required>
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password"
+               autocomplete="current-password" maxlength="1024" required>
+        <button type="submit">Sign in</button>
+      </form>
+
+      <section id="signed-in" class="hidden" aria-live="polite">
+        <h2>Signed in</h2>
+        <p>Your server-managed demo session is active.</p>
+        <button id="logout-button" type="button">Sign out</button>
+      </section>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+      <p>Example only: attempts and sessions are kept in memory and reset when the server restarts. A production system also needs persistent rate limits, HTTPS, monitoring, a recovery flow, and safeguards against attackers deliberately locking another person's account.</p>
+    </main>
+  </body>
+</html>
