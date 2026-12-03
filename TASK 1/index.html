@@ -1,0 +1,326 @@
+ <!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>Password Strength Checker</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #172033;
+      background: #f5f7fb;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 28px 16px;
+      background:
+        radial-gradient(ellipse at 12% 8%, #e1eaff 0, transparent 38%),
+        radial-gradient(ellipse at 90% 92%, #e3f5ef 0, transparent 34%),
+        #f5f7fb;
+    }
+
+    main {
+      width: min(100%, 520px);
+      padding: clamp(24px, 6vw, 40px);
+      border: 1px solid #e6eaf1;
+      border-radius: 22px;
+      background: #fff;
+      box-shadow: 0 24px 70px #24304a14;
+    }
+
+    .eyebrow {
+      margin: 0 0 10px;
+      color: #5269d8;
+      font-size: .75rem;
+      font-weight: 750;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.7rem, 6vw, 2.2rem);
+      letter-spacing: -.045em;
+    }
+
+    .intro {
+      margin: 10px 0 28px;
+      color: #667085;
+      line-height: 1.6;
+    }
+
+    label { display: block; margin-bottom: 8px; font-size: .9rem; font-weight: 650; }
+
+    .input-wrap { position: relative; }
+
+    input {
+      width: 100%;
+      min-height: 52px;
+      padding: 0 68px 0 15px;
+      border: 1px solid #d8deea;
+      border-radius: 11px;
+      background: #fbfcfe;
+      color: #172033;
+      font: inherit;
+      letter-spacing: .04em;
+    }
+
+    input:focus { outline: 3px solid #5269d833; border-color: #5269d8; }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+    }
+
+    #toggle-visibility {
+      position: absolute;
+      top: 50%;
+      right: 10px;
+      transform: translateY(-50%);
+      padding: 7px 9px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: #5269d8;
+      font-size: .82rem;
+      font-weight: 650;
+    }
+
+    #toggle-visibility:hover { background: #eef1ff; }
+
+    .strength {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 25px 0 9px;
+      color: #667085;
+      font-size: .9rem;
+    }
+
+    #rating { font-weight: 750; color: #758096; }
+    #rating.weak { color: #c54343; }
+    #rating.moderate { color: #b7791f; }
+    #rating.strong { color: #16835d; }
+
+    .meter {
+      height: 7px;
+      overflow: hidden;
+      border-radius: 9px;
+      background: #edf0f5;
+    }
+
+    #meter-fill {
+      width: 0;
+      height: 100%;
+      border-radius: inherit;
+      background: #758096;
+      transition: width .2s ease, background-color .2s ease;
+    }
+
+    #meter-fill.weak { background: #d34b4b; }
+    #meter-fill.moderate { background: #e4a32b; }
+    #meter-fill.strong { background: #21a276; }
+
+    h2 { margin: 27px 0 12px; font-size: 1rem; }
+
+    .checks {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      padding: 0;
+      margin: 0;
+      list-style: none;
+    }
+
+    .checks li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #7a8497;
+      font-size: .84rem;
+    }
+
+    .checks li::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      flex: 0 0 8px;
+      border: 1.5px solid #c5ccda;
+      border-radius: 50%;
+    }
+
+    .checks li.met { color: #16835d; }
+    .checks li.met::before { border-color: #21a276; background: #21a276; }
+
+    #feedback {
+      margin: 0;
+      padding-left: 19px;
+      color: #667085;
+      font-size: .88rem;
+      line-height: 1.7;
+    }
+
+    #feedback li + li { margin-top: 3px; }
+
+    .privacy {
+      margin: 24px 0 0;
+      padding-top: 16px;
+      border-top: 1px solid #edf0f5;
+      color: #7a8497;
+      font-size: .78rem;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 380px) {
+      .checks { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <p class="eyebrow">Security check</p>
+    <h1>Password strength</h1>
+    <p class="intro">Check your password and get practical suggestions to make it stronger.</p>
+
+    <label for="password">Your password</label>
+    <div class="input-wrap">
+      <input id="password" type="password" autocomplete="new-password" spellcheck="false"
+             placeholder="Enter a password" aria-describedby="privacy-note">
+      <button id="toggle-visibility" type="button" aria-pressed="false">Show</button>
+    </div>
+
+    <div class="strength">
+      <span>Strength</span>
+      <span id="rating" aria-live="polite">Enter a password</span>
+    </div>
+    <div class="meter" role="progressbar" aria-label="Password strength" aria-valuemin="0"
+         aria-valuemax="4" aria-valuenow="0">
+      <div id="meter-fill"></div>
+    </div>
+
+    <h2>Checklist</h2>
+    <ul class="checks" aria-label="Password requirements">
+      <li id="length-check">At least 12 characters</li>
+      <li id="uppercase-check">Uppercase letter</li>
+      <li id="lowercase-check">Lowercase letter</li>
+      <li id="number-check">Number</li>
+      <li id="special-check">Special character</li>
+    </ul>
+
+    <h2>Suggestions</h2>
+    <ul id="feedback" aria-live="polite">
+      <li>Type a password to see tailored suggestions.</li>
+    </ul>
+
+    <p class="privacy" id="privacy-note">
+      Your password is checked in this browser only; it is not sent or stored.
+      Choose a unique password for every account.
+    </p>
+  </main>
+
+  <script>
+    const passwordInput = document.querySelector("#password");
+    const rating = document.querySelector("#rating");
+    const meter = document.querySelector(".meter");
+    const meterFill = document.querySelector("#meter-fill");
+    const feedback = document.querySelector("#feedback");
+    const toggleVisibility = document.querySelector("#toggle-visibility");
+
+    const checkElements = {
+      length: document.querySelector("#length-check"),
+      uppercase: document.querySelector("#uppercase-check"),
+      lowercase: document.querySelector("#lowercase-check"),
+      number: document.querySelector("#number-check"),
+      special: document.querySelector("#special-check"),
+    };
+
+    function evaluatePassword(password) {
+      const checks = {
+        length: password.length >= 12,
+        uppercase: /[A-Z]/.test(password),
+        lowercase: /[a-z]/.test(password),
+        number: /\d/.test(password),
+        special: /[^a-zA-Z0-9\s]/.test(password),
+      };
+      const characterTypes = [
+        checks.uppercase,
+        checks.lowercase,
+        checks.number,
+        checks.special,
+      ].filter(Boolean).length;
+
+      let strength;
+      if (checks.length && characterTypes === 4) {
+        strength = "Strong";
+      } else if (password.length >= 8 && characterTypes >= 3) {
+        strength = "Moderate";
+      } else {
+        strength = "Weak";
+      }
+
+      const suggestions = [];
+      if (password.length < 12) {
+        suggestions.push("Use at least 12 characters; longer passphrases are better.");
+      }
+      if (!checks.uppercase) suggestions.push("Add an uppercase letter.");
+      if (!checks.lowercase) suggestions.push("Add a lowercase letter.");
+      if (!checks.number) suggestions.push("Add a number.");
+      if (!checks.special) suggestions.push("Add a special character, such as !, #, or %.");
+      suggestions.push("Use a unique password that you do not reuse on other accounts.");
+
+      return { checks, strength, suggestions, characterTypes };
+    }
+
+    function updateChecker() {
+      const password = passwordInput.value;
+      if (!password) {
+        rating.textContent = "Enter a password";
+        rating.className = "";
+        meterFill.className = "";
+        meterFill.style.width = "0";
+        meter.setAttribute("aria-valuenow", "0");
+        feedback.innerHTML = "<li>Type a password to see tailored suggestions.</li>";
+        Object.values(checkElements).forEach((element) => element.classList.remove("met"));
+        return;
+      }
+
+      const result = evaluatePassword(password);
+      const strengthClass = result.strength.toLowerCase();
+      const progress = result.strength === "Strong" ? 4 : result.strength === "Moderate" ? 3 : 1;
+      rating.textContent = result.strength;
+      rating.className = strengthClass;
+      meterFill.className = strengthClass;
+      meterFill.style.width = `${progress * 25}%`;
+      meter.setAttribute("aria-valuenow", String(progress));
+
+      for (const [requirement, element] of Object.entries(checkElements)) {
+        element.classList.toggle("met", result.checks[requirement]);
+      }
+
+      feedback.replaceChildren(
+        ...result.suggestions.map((suggestion) => {
+          const item = document.createElement("li");
+          item.textContent = suggestion;
+          return item;
+        }),
+      );
+    }
+
+    passwordInput.addEventListener("input", updateChecker);
+    toggleVisibility.addEventListener("click", () => {
+      const isVisible = passwordInput.type === "text";
+      passwordInput.type = isVisible ? "password" : "text";
+      toggleVisibility.textContent = isVisible ? "Show" : "Hide";
+      toggleVisibility.setAttribute("aria-pressed", String(!isVisible));
+    });
+  </script>
+</body>
+</html>
