@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Email Safety Checker</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: system-ui, sans-serif;
+        background: #f2f5f9;
+        color: #172033;
+      }
+
+      body {
+        display: grid;
+        min-height: 100vh;
+        margin: 0;
+        padding: 24px 0;
+        box-sizing: border-box;
+        place-items: center;
+      }
+
+      main {
+        box-sizing: border-box;
+        width: min(100% - 32px, 640px);
+        padding: 32px;
+        border: 1px solid #dce3ed;
+        border-radius: 16px;
+        background: white;
+        box-shadow: 0 12px 36px #17203312;
+      }
+
+      h1 { margin-top: 0; }
+      p { color: #526078; line-height: 1.5; }
+
+      label {
+        display: block;
+        margin: 22px 0 8px;
+        font-weight: 600;
+      }
+
+      textarea, input, button {
+        box-sizing: border-box;
+        width: 100%;
+        border-radius: 8px;
+        font: inherit;
+      }
+
+      textarea {
+        min-height: 220px;
+        padding: 12px;
+        border: 1px solid #aeb9ca;
+        resize: vertical;
+      }
+
+      input {
+        min-height: 44px;
+        padding: 8px 12px;
+        border: 1px solid #aeb9ca;
+      }
+
+      button {
+        min-height: 46px;
+        margin-top: 16px;
+        border: 0;
+        background: #2459d3;
+        color: white;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      button:disabled { opacity: 0.65; cursor: wait; }
+      #result { margin-bottom: 0; font-weight: 600; }
+      #result[data-flagged="true"] { color: #b42318; }
+      #result[data-flagged="false"] { color: #14733c; }
+      #warnings { color: #8d271f; line-height: 1.5; }
+      .privacy-note { font-size: 0.92rem; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Email Safety Checker</h1>
+      <p>Paste email text to check for urgent language, sensitive-data requests, and unfamiliar links.</p>
+      <p class="privacy-note">Analysis runs on this computer. Links are inspected as text and are never opened.</p>
+      <form id="checker">
+        <label for="email">Email content</label>
+        <textarea id="email" name="email" required
+                  placeholder="Paste the message text here"></textarea>
+        <label for="trusted-domains">Trusted domains (optional)</label>
+        <input id="trusted-domains" name="trusted-domains"
+               placeholder="company.com, example.org">
+        <button type="submit">Check email</button>
+      </form>
+      <p id="result" role="status" aria-live="polite"></p>
+      <ul id="warnings"></ul>
+    </main>
+    <script>
+      const form = document.querySelector("#checker");
+      const emailInput = document.querySelector("#email");
+      const domainsInput = document.querySelector("#trusted-domains");
+      const button = form.querySelector("button");
+      const result = document.querySelector("#result");
+      const warningsList = document.querySelector("#warnings");
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        result.textContent = "Analyzing...";
+        result.removeAttribute("data-flagged");
+        warningsList.replaceChildren();
+        button.disabled = true;
+
+        const trustedDomains = domainsInput.value
+          .split(",")
+          .map((domain) => domain.trim())
+          .filter(Boolean);
+
+        try {
+          const response = await fetch("/api/analyze", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              email: emailInput.value,
+              trusted_domains: trustedDomains
+            })
+          });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error || "Request failed.");
+
+          result.dataset.flagged = String(data.flagged);
+          result.textContent = data.flagged
+            ? "Potentially unsafe signs detected:"
+            : "No common warning signs detected. This does not guarantee the email is safe.";
+          for (const warning of data.warnings) {
+            const item = document.createElement("li");
+            item.textContent = warning;
+            warningsList.append(item);
+          }
+        } catch (error) {
+          result.textContent = error.message || "Could not reach the local server.";
+        } finally {
+          button.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>
