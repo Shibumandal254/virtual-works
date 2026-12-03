@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Local Port Checker</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: system-ui, sans-serif;
+        background: #f2f5f9;
+        color: #172033;
+      }
+
+      body {
+        display: grid;
+        min-height: 100vh;
+        margin: 0;
+        place-items: center;
+      }
+
+      main {
+        box-sizing: border-box;
+        width: min(100% - 32px, 440px);
+        padding: 32px;
+        border: 1px solid #dce3ed;
+        border-radius: 16px;
+        background: white;
+        box-shadow: 0 12px 36px #17203312;
+      }
+
+      h1 { margin-top: 0; }
+      p { color: #526078; line-height: 1.5; }
+
+      label {
+        display: block;
+        margin: 24px 0 8px;
+        font-weight: 600;
+      }
+
+      input, button {
+        box-sizing: border-box;
+        width: 100%;
+        min-height: 46px;
+        border-radius: 8px;
+        font: inherit;
+      }
+
+      input {
+        padding: 8px 12px;
+        border: 1px solid #aeb9ca;
+      }
+
+      button {
+        margin-top: 12px;
+        border: 0;
+        background: #2459d3;
+        color: white;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      button:disabled { opacity: 0.65; cursor: wait; }
+      #result { min-height: 1.5em; margin-bottom: 0; font-weight: 600; }
+      #result[data-status="open"] { color: #14733c; }
+      #result[data-status="closed"] { color: #b42318; }
+      #result[data-status="unknown"], #result[data-status="error"] { color: #805500; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Local Port Checker</h1>
+      <p>Check whether one TCP port accepts connections on this computer.</p>
+      <form id="checker">
+        <label for="port">TCP port</label>
+        <input id="port" name="port" type="number" min="1" max="65535"
+               value="8000" required>
+        <button type="submit">Check port</button>
+      </form>
+      <p id="result" role="status" aria-live="polite"></p>
+    </main>
+    <script>
+      const form = document.querySelector("#checker");
+      const portInput = document.querySelector("#port");
+      const result = document.querySelector("#result");
+      const button = form.querySelector("button");
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        result.textContent = "Checking...";
+        result.dataset.status = "unknown";
+        button.disabled = true;
+
+        try {
+          const response = await fetch(
+            `/api/check?port=${encodeURIComponent(portInput.value)}`
+          );
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error || "Request failed.");
+
+          result.dataset.status = data.status;
+          result.textContent = data.status === "unknown"
+            ? `Could not determine status for port ${data.port} (timed out).`
+            : `Port ${data.port} is ${data.status}.`;
+        } catch (error) {
+          result.dataset.status = "error";
+          result.textContent = error.message || "Could not reach the local server.";
+        } finally {
+          button.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>
